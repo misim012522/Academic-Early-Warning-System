@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   CheckCircle,
@@ -56,7 +57,18 @@ export default function NotificationsPopover({
             <div className={`w-12 h-12 rounded-xl ${styles.accentBg} flex items-center justify-center mx-auto mb-3`}>
               <Inbox className="w-6 h-6 text-gray-500" />
             </div>
-            <p className="text-sm text-gray-500">No notifications yet</p>
+            <p className="text-sm font-medium text-gray-700">You're all caught up</p>
+            <p className="text-xs text-gray-500 mt-0.5">No new notifications</p>
+            {variant === 'admin' && (
+              <Link
+                to="/admin"
+                state={{ notificationTab: 'pending' }}
+                className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
+              >
+                Go to Pending Accounts
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-gray-50">

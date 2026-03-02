@@ -60,67 +60,66 @@ export default function InstructorStudentList() {
   })
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-gradient-to-r from-slate-50 to-blue-50/60 border border-slate-200/80 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
-            <User className="w-5 h-5" />
-          </div>
+    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden">
+      <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Student List</h2>
-            <p className="text-xs text-slate-600 mt-0.5">All students across your classes with status and filters.</p>
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Student List</h2>
+            <p className="text-sm text-slate-500 mt-0.5">All students across your classes with status and filters</p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[180px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="search"
-              placeholder="Search by email..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-xs bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-colors text-slate-900 placeholder:text-slate-400"
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="search"
+                placeholder="Search by email..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/80 text-sm text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white outline-none transition-colors"
+              />
+            </div>
+            <select
+              value={courseFilter}
+              onChange={(e) => setCourseFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
+            >
+              <option value="all">All courses</option>
+              {courseOptions.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
+            >
+              <option value="all">All statuses</option>
+              <option value="ok">Performing well</option>
+              <option value="at-risk">At risk</option>
+              <option value="critical">Critical</option>
+            </select>
           </div>
-          <select
-            value={courseFilter}
-            onChange={(e) => setCourseFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
-          >
-            <option value="all">All courses</option>
-            {courseOptions.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 outline-none transition-colors"
-          >
-            <option value="all">All statuses</option>
-            <option value="ok">Performing well</option>
-            <option value="at-risk">At risk</option>
-            <option value="critical">Critical</option>
-          </select>
         </div>
       </div>
 
-      {loading && (
-        <div className="flex items-center gap-2 py-8 text-slate-500 rounded-xl bg-white border border-slate-200/80 shadow-sm justify-center">
-          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm">Loading student list…</span>
-        </div>
-      )}
-      {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-sm text-red-700">
-          {error}
-        </div>
-      )}
+      <div className="p-6 space-y-4">
+        {loading && (
+          <div className="flex items-center gap-2 py-12 text-slate-500 justify-center">
+            <div className="w-10 h-10 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <span className="text-sm font-medium">Loading student list…</span>
+          </div>
+        )}
+        {error && (
+          <div className="rounded-xl bg-red-50 border border-red-200/80 px-4 py-3.5 text-sm text-red-700 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+            {error}
+          </div>
+        )}
 
-      {!loading && !error && (
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+        {!loading && !error && (
+        <div className="rounded-xl border border-slate-200/80 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead className="bg-slate-50 border-b border-slate-200">
@@ -195,7 +194,8 @@ export default function InstructorStudentList() {
             </div>
           )}
         </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

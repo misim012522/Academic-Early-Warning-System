@@ -10,6 +10,7 @@ class UserBase(BaseModel):
     department: str
     contact_number: str = ""
     status: Literal["active", "inactive", "pending"] = "active"
+    profile_image: Optional[str] = None
 
 
 class UserCreate(UserBase):
@@ -23,6 +24,7 @@ class UserUpdate(BaseModel):
     department: Optional[str] = None
     contact_number: Optional[str] = None
     status: Optional[Literal["active", "inactive", "pending"]] = None
+    profile_image: Optional[str] = None  # data URL (base64) for avatar
 
 
 class UserResponse(UserBase):
@@ -135,6 +137,7 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
     role: Literal["instructor", "admin", "amu-staff"]
+    recaptcha_token: Optional[str] = None
 
 
 class ForgotPasswordRequest(BaseModel):

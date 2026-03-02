@@ -7,7 +7,7 @@ import NotificationsPopover from './NotificationsPopover'
 
 export default function DashboardLayout({ title, subtitle, icon: Icon, variant = 'instructor', children, notificationCount: notificationCountProp = 0 }) {
   const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
   const notificationsApi = useNotifications()
   const notificationCount = notificationsApi ? notificationsApi.getUnreadCount(variant) : notificationCountProp
   const notifications = notificationsApi ? notificationsApi.getNotifications(variant) : []
@@ -16,6 +16,7 @@ export default function DashboardLayout({ title, subtitle, icon: Icon, variant =
 
   const isAdmin = variant === 'admin'
   const isAmuStaff = variant === 'amu-staff'
+  const isInstructor = variant === 'instructor'
   const accentBg = isAdmin ? 'bg-gray-700' : isAmuStaff ? 'bg-teal-600' : 'bg-blue-600'
   const accentRing = isAdmin ? 'ring-gray-200' : isAmuStaff ? 'ring-teal-200' : 'ring-blue-200'
   const roleLabel = isAdmin ? 'Admin' : isAmuStaff ? 'AMU Staff' : 'Instructor'
@@ -43,7 +44,6 @@ export default function DashboardLayout({ title, subtitle, icon: Icon, variant =
   }
   const handleSettings = () => navigate(`${basePath}/settings`)
 
-  const isInstructor = variant === 'instructor'
   const textMuted = isInstructor ? 'text-slate-500' : 'text-gray-500'
   const textPrimary = isInstructor ? 'text-slate-900' : 'text-gray-900'
   const btnMuted = isInstructor ? 'text-slate-500 hover:text-slate-800 hover:bg-slate-100' : 'text-gray-500 hover:text-gray-800 hover:bg-gray-100'
@@ -51,8 +51,14 @@ export default function DashboardLayout({ title, subtitle, icon: Icon, variant =
   const divider = isInstructor ? 'bg-slate-200' : 'bg-gray-200'
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <header className={`sticky top-0 z-10 bg-white border-b ${isInstructor ? 'border-slate-200' : 'border-gray-200'} shadow-sm`}>
+    <div className="min-h-screen relative overflow-hidden">
+      {/* Same background as login: soft blue gradient + orbs */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-200 via-indigo-200/95 to-blue-300/90" aria-hidden="true" />
+      <div className="absolute top-1/4 -left-20 w-72 h-72 rounded-full bg-blue-400/45 blur-3xl" aria-hidden="true" />
+      <div className="absolute bottom-1/4 -right-20 w-96 h-96 rounded-full bg-indigo-400/40 blur-3xl" aria-hidden="true" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[32rem] h-[32rem] rounded-full bg-blue-400/25 blur-3xl" aria-hidden="true" />
+      <div className="absolute top-3/4 left-1/4 w-64 h-64 rounded-full bg-sky-400/35 blur-3xl" aria-hidden="true" />
+      <header className={`relative z-30 sticky top-0 bg-white/90 backdrop-blur-sm border-b ${isInstructor ? 'border-slate-200' : 'border-gray-200'} shadow-sm`}>
         <div className="max-w-[1920px] mx-auto px-6 sm:px-8 py-4 flex items-center justify-between gap-4">
           {/* Brand / identity */}
           <div className="flex items-center gap-3 min-w-0">
@@ -103,7 +109,7 @@ export default function DashboardLayout({ title, subtitle, icon: Icon, variant =
                 )}
               </button>
               {notificationsOpen && (
-                <div className="absolute top-full right-0 mt-2 z-20">
+                <div className="absolute top-full right-0 mt-2 z-50">
                   <NotificationsPopover
                     variant={variant}
                     notifications={notifications}
@@ -144,7 +150,11 @@ export default function DashboardLayout({ title, subtitle, icon: Icon, variant =
           </div>
         </div>
       </header>
-      <main className="max-w-[1920px] mx-auto px-6 sm:px-8 py-8 min-h-[50vh]">{children}</main>
+      <main className="relative z-10 min-h-[50vh]">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {children}
+        </div>
+      </main>
     </div>
   )
 }

@@ -30,6 +30,7 @@ def _find_user_by_id(db, user_id: str):
 
 @router.get("", response_model=list[UserResponse])
 def list_users(role: str | None = None, search: str | None = None):
+    """List non-archived users. Archived users are excluded from system queries."""
     db = get_db()
     collections_to_query = (
         [get_collection_for_role(role)] if role and role != "all" else ROLE_COLLECTIONS
@@ -37,12 +38,17 @@ def list_users(role: str | None = None, search: str | None = None):
     role_to_name = {"instructor": "instructor", "admin": "admin", "amustaff": "amu-staff"}
     out = []
     for coll_name in collections_to_query:
-        q = {}
-        if search:
-            q["$or"] = [
-                {"name": {"$regex": search, "$options": "i"}},
-                {"email": {"$regex": search, "$options": "i"}},
-            ]
+        q = {"archived": {"$ne": True}}
+        if search and str(search).strip():
+            q = {
+                "$and": [
+                    {"archived": {"$ne": True}},
+                    {"$or": [
+                        {"name": {"$regex": search.strip(), "$options": "i"}},
+                        {"email": {"$regex": search.strip(), "$options": "i"}},
+                    ]},
+                ]
+            }
         for doc in db[coll_name].find(q):
             role_val = doc.get("role") or role_to_name.get(coll_name, coll_name)
             out.append(_user_doc_to_response(doc, role_val))

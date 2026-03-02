@@ -23,12 +23,33 @@ const TABS = [
   { id: 'reports', label: 'Reports', icon: FileText },
 ]
 
+const ROLE_PATH = { instructor: '/instructor', admin: '/admin', 'amu-staff': '/amu-staff' }
+
 export default function AmuStaffDashboard() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
-  const [activeTab, setActiveTab] = useState('overview')
+  const tabFromUrl = new URLSearchParams(location.search).get('tab')
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = tabFromUrl && ['overview', 'referrals', 'cases', 'reports'].includes(tabFromUrl) ? tabFromUrl : 'overview'
+    return t
+  })
   const [showTutorial, setShowTutorial] = useState(false)
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/', { replace: true })
+      return
+    }
+    if (user.role && user.role !== 'amu-staff') {
+      navigate(ROLE_PATH[user.role] || '/amu-staff', { replace: true })
+    }
+  }, [user, navigate])
+
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tab')
+    if (t && ['overview', 'referrals', 'cases', 'reports'].includes(t)) setActiveTab(t)
+  }, [location.search])
 
   useEffect(() => {
     if (!user?.id) return
@@ -61,26 +82,35 @@ export default function AmuStaffDashboard() {
       subtitle="Academic support overview"
       icon={UsersIcon}
       variant="amu-staff"
-      notificationCount={0}
     >
       {showTutorial && <TutorialModal variant="amu-staff" onClose={handleTutorialClose} />}
-      <nav className="flex flex-wrap gap-2 border-b border-gray-200 bg-white/80 -mx-4 px-6 py-3 mb-6">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-base font-semibold transition-all duration-200 ${
-              activeTab === tab.id
-                ? 'bg-teal-600 text-white shadow-sm'
-                : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
-            }`}
-          >
-            <tab.icon className="w-5 h-5" />
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+
+      {/* Tab navigation in container (same design as instructor) */}
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm p-2 mb-6">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Dashboard sections">
+          {TABS.map((tab) => {
+            const TabIcon = tab.icon
+            const isActive = activeTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
+                  isActive
+                    ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900'
+                }`}
+              >
+                <TabIcon className="w-4 h-4 flex-shrink-0" />
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       {activeTab === 'overview' && <AmuStaffOverview />}
       {activeTab === 'referrals' && <AmuStaffReferrals />}

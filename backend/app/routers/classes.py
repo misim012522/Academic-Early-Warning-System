@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from bson import ObjectId
 from fastapi import APIRouter, HTTPException
 from pymongo.errors import ServerSelectionTimeoutError
@@ -265,6 +266,31 @@ def update_enrollment(class_id: str, student_email: str, body: UpdateEnrollmentR
             {"class_id": class_id, "student_email": email},
             {"$set": payload},
         )
+        # When instructor flags a student for mentoring, set referred_at and notify AMU staff
+        if payload.get("flagged_for_mentoring") is True:
+            now = datetime.now(timezone.utc)
+            db.enrollments.update_one(
+                {"class_id": class_id, "student_email": email},
+                {"$set": {"referred_at": now}},
+            )
+            class_doc = db.classes.find_one({"_id": ObjectId(class_id)})
+            instructor_name = "Instructor"
+            if class_doc and class_doc.get("instructor_id"):
+                inst_doc = db.instructor.find_one({"_id": ObjectId(class_doc["instructor_id"])})
+                if inst_doc and inst_doc.get("name"):
+                    instructor_name = inst_doc["name"]
+            subject_code = (class_doc or {}).get("subject_code") or "Class"
+            subject_name = (class_doc or {}).get("subject_name") or ""
+            class_label = f"{subject_code}" + (f": {subject_name}" if subject_name else "")
+            now_str = now.strftime("%b %d, %H:%M UTC")
+            db.notifications.insert_one({
+                "role": "amu-staff",
+                "title": "Student flagged by instructor",
+                "body": f'Student {email} was flagged by {instructor_name} ({class_label}). Please review or assign a case.',
+                "type": "alert",
+                "time": now_str,
+                "read": False,
+            })
         return {"message": "Enrollment updated.", "student_email": email}
     except ServerSelectionTimeoutError:
         raise HTTPException(status_code=503, detail="Database unavailable.")

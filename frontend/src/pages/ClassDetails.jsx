@@ -172,7 +172,6 @@ export default function ClassDetails() {
       <DashboardLayout
         title="Instructor Dashboard"
         subtitle={instructorSubtitle}
-        notificationCount={3}
       >
         <div className="space-y-4">
           <button
@@ -194,7 +193,6 @@ export default function ClassDetails() {
       <DashboardLayout
         title="Instructor Dashboard"
         subtitle={instructorSubtitle}
-        notificationCount={3}
       >
         <div className="space-y-4">
           <button
@@ -222,20 +220,27 @@ export default function ClassDetails() {
     <DashboardLayout
       title="Instructor Dashboard"
       subtitle={instructorSubtitle}
-      notificationCount={3}
     >
       <div className="space-y-4">
         <button
           type="button"
           onClick={() => navigate('/instructor')}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors px-3 py-2 rounded-lg hover:bg-blue-50"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 px-3 py-2 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to My Classes
         </button>
 
+        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+              {subjectCode}: {subjectName}
+            </h2>
+            <p className="text-sm text-slate-500 mt-0.5">{studentCount} student{studentCount !== 1 ? 's' : ''}</p>
+          </div>
+          <div className="p-6 space-y-6">
         {/* Class hero */}
-        <div className="rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 px-6 py-6 text-white shadow-lg overflow-hidden relative">
+        <div className="rounded-xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 px-6 py-5 text-white shadow-sm overflow-hidden relative">
           <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
@@ -395,6 +400,9 @@ export default function ClassDetails() {
               </table>
             </div>
           )}
+        </div>
+
+          </div>
         </div>
 
         {/* Add Students Modal */}

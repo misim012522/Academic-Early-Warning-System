@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import get_db
-from app.routers import auth, users, students, interventions, notifications, classes, admin
+from app.routers import auth, users, students, interventions, notifications, classes, admin, amu_staff
 
 # Load .env from backend directory so SMTP and other config work regardless of cwd
 _backend_dir = Path(__file__).resolve().parent.parent
@@ -35,9 +35,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# CORS: use CORS_ORIGINS (comma-separated) or FRONTEND_URL, fallback to localhost
+_cors_origins = os.getenv("CORS_ORIGINS", "").strip() or os.getenv("FRONTEND_URL", "").strip()
+if _cors_origins:
+    _origins = [o.strip() for o in _cors_origins.split(",") if o.strip()]
+else:
+    _origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -50,6 +56,7 @@ app.include_router(classes.router, prefix="/api/classes", tags=["classes"])
 app.include_router(interventions.router, prefix="/api/interventions", tags=["interventions"])
 app.include_router(notifications.router, prefix="/api/notifications", tags=["notifications"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
+app.include_router(amu_staff.router, prefix="/api/amu-staff", tags=["amu-staff"])
 
 
 @app.get("/api/health")

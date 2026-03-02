@@ -224,17 +224,15 @@ def send_verification_email(to_email: str, verification_link: str, user_name: st
 def _build_account_decision_email_content(user_name: str, approved: bool) -> tuple[str, str, str]:
     """Return (subject, plain_body, html_body) for account approved or declined notification."""
     if approved:
-        subject = "Your account has been approved - Academic Early Warning System"
+        subject = "Your account is active - Academic Early Warning System"
         plain_body = f"""Hello {user_name},
 
-Your account request for the Academic Early Warning System has been approved.
-
-You can now sign in with your email and password.
+Your account is active. You can now sign in with your email and password.
 
 — Academic Early Warning System
 """
-        html_title = "Account approved"
-        html_lead = "Your account request has been approved. You can now sign in with your email and password."
+        html_title = "Your account is active"
+        html_lead = "Your account is active. You can now sign in with your email and password."
     else:
         subject = "Your account request was not approved - Academic Early Warning System"
         plain_body = f"""Hello {user_name},

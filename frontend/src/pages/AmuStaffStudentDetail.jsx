@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -12,36 +13,73 @@ import {
   Users,
 } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
-
-const STUDENTS = {
-  1: { name: 'Alex Chen', email: 'achen@university.edu', department: 'Computer Science', course: 'CS 201', risk: 'High', referredBy: 'Dr. Sarah Johnson', referredDate: 'Jan 28, 2026', gpa: 1.8, attendance: 62 },
-  2: { name: 'Jordan Lee', email: 'jlee@university.edu', department: 'Information Tech', course: 'CS 202', risk: 'High', referredBy: 'Dr. Sarah Johnson', referredDate: 'Jan 27, 2026', gpa: 2.1, attendance: 71 },
-  3: { name: 'Sam Rivera', email: 'srivera@university.edu', department: 'Computer Science', course: 'CS 201', risk: 'Medium', referredBy: 'Dr. Sarah Johnson', referredDate: 'Jan 26, 2026', gpa: 2.4, attendance: 78 },
-  4: { name: 'Taylor Brooks', email: 'tbrooks@university.edu', department: 'Information Tech', course: 'CS 202', risk: 'High', referredBy: 'Dr. Sarah Johnson', referredDate: 'Jan 25, 2026', gpa: 2.0, attendance: 68 },
-  5: { name: 'Morgan Kim', email: 'mkim@university.edu', department: 'Mathematics', course: 'MATH 301', risk: 'Medium', referredBy: 'Dr. Emily Davis', referredDate: 'Jan 24, 2026', gpa: 2.3, attendance: 75 },
-  6: { name: 'Casey Dunn', email: 'cdunn@university.edu', department: 'Engineering', course: 'ENG 101', risk: 'Medium', referredBy: 'Prof. James Wilson', referredDate: 'Jan 23, 2026', gpa: 2.5, attendance: 80 },
-}
-
-const SUPPORT_HISTORY = [
-  { id: 1, type: 'Tutoring referral', status: 'in-progress', date: 'Jan 30, 2026', notes: 'Assigned to math tutoring center' },
-  { id: 2, type: '1:1 check-in', status: 'completed', date: 'Jan 28, 2026', notes: 'Initial intake completed' },
-]
+import { getAmuStaffReferral } from '../api'
+import { listInterventions } from '../api'
 
 const riskClass = { High: 'bg-red-100 text-red-700', Medium: 'bg-amber-100 text-amber-700', Low: 'bg-blue-100 text-blue-700' }
-const statusClass = { 'in-progress': 'bg-teal-100 text-teal-700', completed: 'bg-emerald-100 text-emerald-700' }
+const statusClass = { 'in-progress': 'bg-teal-100 text-teal-700', completed: 'bg-emerald-100 text-emerald-700', pending: 'bg-amber-100 text-amber-700' }
 
 export default function AmuStaffStudentDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const student = STUDENTS[id] || STUDENTS[1]
+  const [student, setStudent] = useState(null)
+  const [supportHistory, setSupportHistory] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!id) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    getAmuStaffReferral(id)
+      .then((data) => {
+        setStudent(data)
+        return listInterventions().then((list) => {
+          const byStudent = (list || []).filter(
+            (i) => (i.student && data.student_email && i.student.toLowerCase().includes(data.student_email.split('@')[0])) || (i.student && data.student_name && i.student === data.student_name)
+          )
+          setSupportHistory(byStudent)
+        })
+      })
+      .catch((e) => {
+        setError(e?.message || 'Failed to load student')
+        setStudent(null)
+        setSupportHistory([])
+      })
+      .finally(() => setLoading(false))
+  }, [id])
+
+  if (loading) {
+    return (
+      <DashboardLayout title="AMU Staff Dashboard" subtitle="Academic support overview" icon={Users} variant="amu-staff">
+        <div className="space-y-2">
+          <button type="button" onClick={() => navigate('/amu-staff')} className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            <ArrowLeft className="w-2.5 h-2.5" /> Back to dashboard
+          </button>
+          <p className="text-[11px] text-gray-500 py-4">Loading…</p>
+        </div>
+      </DashboardLayout>
+    )
+  }
+
+  if (error || !student) {
+    return (
+      <DashboardLayout title="AMU Staff Dashboard" subtitle="Academic support overview" icon={Users} variant="amu-staff">
+        <div className="space-y-2">
+          <button type="button" onClick={() => navigate('/amu-staff')} className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
+            <ArrowLeft className="w-2.5 h-2.5" /> Back to dashboard
+          </button>
+          <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-[11px] text-red-700">{error || 'Student not found'}</div>
+        </div>
+      </DashboardLayout>
+    )
+  }
 
   return (
-    <DashboardLayout
-      title="AMU Staff Dashboard"
-      subtitle="Academic support overview"
-      icon={Users}
-      variant="amu-staff"
-    >
+    <DashboardLayout title="AMU Staff Dashboard" subtitle="Academic support overview" icon={Users} variant="amu-staff">
       <div className="space-y-2">
         <button
           type="button"
@@ -59,20 +97,20 @@ export default function AmuStaffStudentDetail() {
                 <User className="w-4 h-4" />
               </div>
               <div className="flex-1">
-                <h1 className="text-xs font-bold text-gray-900">{student.name}</h1>
+                <h1 className="text-xs font-bold text-gray-900">{student.student_name || student.student_email}</h1>
                 <p className="text-[10px] text-gray-500 flex items-center gap-0.5 mt-0.5">
-                  <Mail className="w-2 h-2" /> {student.email}
+                  <Mail className="w-2 h-2" /> {student.student_email}
                 </p>
                 <p className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-0.5">
-                  <Building2 className="w-2 h-2" /> {student.department} • <BookOpen className="w-2 h-2" /> {student.course}
+                  <Building2 className="w-2 h-2" /> {student.department || '—'} • <BookOpen className="w-2 h-2" /> {student.course || student.subject_code || '—'}
                 </p>
-                <span className={`inline-flex items-center gap-0.5 mt-1 px-1 py-0.5 rounded text-[10px] font-medium ${riskClass[student.risk]}`}>
-                  <AlertTriangle className="w-2 h-2" /> Risk: {student.risk}
+                <span className={`inline-flex items-center gap-0.5 mt-1 px-1 py-0.5 rounded text-[10px] font-medium ${riskClass[student.risk] || 'bg-gray-100 text-gray-700'}`}>
+                  <AlertTriangle className="w-2 h-2" /> Risk: {student.risk || '—'}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => navigate(`/amu-staff/case/1`)}
+                onClick={() => navigate('/amu-staff?tab=cases')}
                 className="flex items-center gap-0.5 px-1.5 py-1 rounded bg-teal-600 text-white text-[10px] font-semibold hover:bg-teal-700 shadow-sm transition-all"
               >
                 <ClipboardList className="w-2.5 h-2.5" />
@@ -82,23 +120,29 @@ export default function AmuStaffStudentDetail() {
 
             <div className="mt-2 p-2 rounded-md bg-teal-50/80 border border-teal-200/80">
               <p className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Referral info</p>
-              <p className="text-[10px] text-gray-700 mt-0.5">Referred by <strong>{student.referredBy}</strong> on {student.referredDate}</p>
+              <p className="text-[10px] text-gray-700 mt-0.5">
+                Referred by <strong>{student.referred_by || '—'}</strong> on {student.referred_at || '—'}
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-1.5 mt-2">
               <div className="p-1.5 rounded-md border border-gray-200/80 bg-gray-50/80">
                 <p className="text-[8px] text-gray-500 font-semibold uppercase tracking-wider">GPA</p>
-                <p className="text-base font-bold text-gray-900">{student.gpa}</p>
-                <div className="h-1 bg-gray-200 rounded-full mt-1 overflow-hidden">
-                  <div className="h-full bg-teal-600 rounded-full transition-all" style={{ width: `${(student.gpa / 4) * 100}%` }} />
-                </div>
+                <p className="text-base font-bold text-gray-900">{student.gpa != null ? student.gpa : '—'}</p>
+                {student.gpa != null && (
+                  <div className="h-1 bg-gray-200 rounded-full mt-1 overflow-hidden">
+                    <div className="h-full bg-teal-600 rounded-full transition-all" style={{ width: `${Math.min(100, (student.gpa / 4) * 100)}%` }} />
+                  </div>
+                )}
               </div>
               <div className="p-1.5 rounded-md border border-gray-200/80 bg-gray-50/80">
                 <p className="text-[8px] text-gray-500 font-semibold uppercase tracking-wider">Attendance</p>
-                <p className="text-base font-bold text-gray-900">{student.attendance}%</p>
-                <div className="h-1 bg-gray-200 rounded-full mt-0.5 overflow-hidden">
-                  <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${student.attendance}%` }} />
-                </div>
+                <p className="text-base font-bold text-gray-900">{student.attendance != null ? `${student.attendance}%` : '—'}</p>
+                {student.attendance != null && (
+                  <div className="h-1 bg-gray-200 rounded-full mt-0.5 overflow-hidden">
+                    <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: `${Math.min(100, student.attendance)}%` }} />
+                  </div>
+                )}
               </div>
               <div className="p-1.5 rounded-md border border-gray-200/80 bg-gray-50/80 flex items-center justify-center">
                 <CheckCircle className="w-5 h-5 text-teal-500" />
@@ -117,33 +161,37 @@ export default function AmuStaffStudentDetail() {
               <table className="w-full text-left">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase">Type</th>
-                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase">Status</th>
-                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase">Date</th>
-                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase">Notes</th>
-                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase"></th>
+                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase text-left">Type</th>
+                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase text-left">Status</th>
+                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase text-left">Due / Done</th>
+                    <th className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase text-left"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {SUPPORT_HISTORY.map((h) => (
-                    <tr key={h.id} className="hover:bg-teal-50/50 transition-colors">
-                      <td className="px-1.5 py-1 font-medium text-gray-900 text-[10px]">{h.type}</td>
-                      <td className="px-1.5 py-1">
-                        <span className={`inline-flex px-1 py-0.5 rounded-full text-[9px] font-medium ${statusClass[h.status]}`}>
-                          {h.status}
-                        </span>
-                      </td>
-                      <td className="px-1.5 py-1 text-[10px] text-gray-600 flex items-center gap-0.5">
-                        <Calendar className="w-2 h-2" /> {h.date}
-                      </td>
-                      <td className="px-1.5 py-1 text-[10px] text-gray-500">{h.notes}</td>
-                      <td className="px-1.5 py-1">
-                        <button type="button" className="text-[10px] font-medium text-teal-600 hover:text-teal-700">
-                          View case
-                        </button>
+                  {supportHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="px-1.5 py-2 text-[10px] text-gray-500">
+                        No support history yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    supportHistory.map((h) => (
+                      <tr key={h.id} className="hover:bg-teal-50/50 transition-colors">
+                        <td className="px-1.5 py-1 font-medium text-gray-900 text-[10px]">{h.type || '—'}</td>
+                        <td className="px-1.5 py-1">
+                          <span className={`inline-flex px-1 py-0.5 rounded-full text-[9px] font-medium ${statusClass[h.status] || ''}`}>{h.status}</span>
+                        </td>
+                        <td className="px-1.5 py-1 text-[10px] text-gray-600 flex items-center gap-0.5">
+                          <Calendar className="w-2 h-2" /> {h.status === 'completed' ? h.completed : h.due}
+                        </td>
+                        <td className="px-1.5 py-1">
+                          <button type="button" onClick={() => navigate(`/amu-staff/case/${h.id}`)} className="text-[10px] font-medium text-teal-600 hover:text-teal-700">
+                            View case
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

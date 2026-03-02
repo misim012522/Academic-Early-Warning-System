@@ -19,7 +19,7 @@ def list_notifications(role: str):
     if role not in ("instructor", "admin", "amu-staff"):
         raise HTTPException(status_code=400, detail="Invalid role")
     db = get_db()
-    cursor = db.notifications.find({"role": role})
+    cursor = db.notifications.find({"role": role}).sort("_id", -1)
     return [_doc_to_response(d) for d in cursor]
 
 

@@ -63,50 +63,45 @@ export default function InstructorRiskAlerts() {
   const courseLabel = (a) => (a.subject_code ? `${a.subject_code}: ${a.subject_name || ''}`.trim() : a.subject_name || '—')
 
   return (
-    <div className="space-y-4">
-      {/* Risk-focused header with blue accent */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-gradient-to-r from-blue-50 via-blue-50/80 to-indigo-50 border border-blue-200/60 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
+    <div className="rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden">
+      <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Risk Alerts</h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Medium or high risk students across your classes.
-            </p>
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Risk Alerts</h2>
+            <p className="text-sm text-slate-500 mt-0.5">Medium or high risk students across your classes</p>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="risk-alerts-course">Filter by course</label>
-          <select
-            id="risk-alerts-course"
-            value={filterClassId}
-            onChange={(e) => setFilterClassId(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-colors"
-          >
-            <option value="">All courses</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.subject_code}: {c.subject_name}
-              </option>
-            ))}
-          </select>
-          <label className="sr-only" htmlFor="risk-alerts-level">Filter by risk</label>
-          <select
-            id="risk-alerts-level"
-            value={filterRisk}
-            onChange={(e) => setFilterRisk(e.target.value)}
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-colors"
-          >
-            <option value="">All risk levels</option>
-            <option value="High">High</option>
-            <option value="Medium">Medium</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="risk-alerts-course">Filter by course</label>
+            <select
+              id="risk-alerts-course"
+              value={filterClassId}
+              onChange={(e) => setFilterClassId(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-colors"
+            >
+              <option value="">All courses</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.subject_code}: {c.subject_name}
+                </option>
+              ))}
+            </select>
+            <label className="sr-only" htmlFor="risk-alerts-level">Filter by risk</label>
+            <select
+              id="risk-alerts-level"
+              value={filterRisk}
+              onChange={(e) => setFilterRisk(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-700 bg-white hover:border-slate-300 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-colors"
+            >
+              <option value="">All risk levels</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div className="p-6">
+        <div className="rounded-xl border border-slate-200/80 overflow-hidden">
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
             <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
@@ -178,6 +173,7 @@ export default function InstructorRiskAlerts() {
             </table>
           </div>
         )}
+        </div>
       </div>
     </div>
   )

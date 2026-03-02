@@ -39,7 +39,7 @@ export default function InterventionDetail() {
 
   if (loading) {
     return (
-      <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle} notificationCount={3}>
+      <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle}>
         <div className="space-y-2">
           <button type="button" onClick={() => navigate('/instructor')} className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
             <ArrowLeft className="w-2.5 h-2.5" /> Back to Interventions
@@ -52,7 +52,7 @@ export default function InterventionDetail() {
 
   if (error || !intervention) {
     return (
-      <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle} notificationCount={3}>
+      <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle}>
         <div className="space-y-2">
           <button type="button" onClick={() => navigate('/instructor')} className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
             <ArrowLeft className="w-2.5 h-2.5" /> Back to Interventions
@@ -67,14 +67,20 @@ export default function InterventionDetail() {
   const StatusIcon = config.icon
 
   return (
-    <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle} notificationCount={3}>
-      <div className="space-y-2">
-        <button type="button" onClick={() => navigate('/instructor')} className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
-          <ArrowLeft className="w-2.5 h-2.5" /> Back to Interventions
+    <DashboardLayout title="Instructor Dashboard" subtitle={instructorSubtitle}>
+      <div className="space-y-4">
+        <button type="button" onClick={() => navigate('/instructor')} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 px-3 py-2 rounded-xl transition-colors">
+          <ArrowLeft className="w-4 h-4" /> Back to Interventions
         </button>
 
-        <div className="bg-white rounded-md border border-gray-200/80 shadow-sm overflow-hidden border-l-2 border-l-blue-500">
-          <div className="p-2 border-b border-gray-200">
+        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Intervention details</h2>
+            <p className="text-sm text-slate-500 mt-0.5">{intervention.type || '—'} · {config.label}</p>
+          </div>
+          <div className="p-6">
+        <div className="rounded-xl border border-slate-200/80 overflow-hidden border-l-4 border-l-blue-500">
+          <div className="p-4 border-b border-slate-200 bg-slate-50/60">
             <div className="flex items-start justify-between gap-1.5">
               <div className="flex items-center gap-1">
                 <div className="w-6 h-6 rounded bg-blue-100 flex items-center justify-center text-blue-600">
@@ -148,6 +154,8 @@ export default function InterventionDetail() {
                 </button>
               </div>
             )}
+          </div>
+        </div>
           </div>
         </div>
       </div>

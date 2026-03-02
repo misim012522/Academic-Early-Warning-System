@@ -1,37 +1,19 @@
-import { createContext, useContext, useReducer, useMemo } from 'react'
+import { createContext, useContext, useReducer, useMemo, useEffect, useCallback } from 'react'
+import { useAuth } from './AuthContext'
+import { listNotifications, markNotificationRead as apiMarkRead, markAllNotificationsRead as apiMarkAllRead } from '../api'
 
-const INITIAL = {
-  instructor: [
-    { id: 1, title: 'New at-risk alerts in CS 201', body: '3 students are showing early warning signs. Review class and consider interventions.', type: 'alert', time: '2 hours ago', read: false },
-    { id: 2, title: 'Intervention completed', body: 'Jordan Lee (CS 202) — 1:1 meeting logged. Status updated to improved.', type: 'success', time: '5 hours ago', read: true },
-    { id: 3, title: 'CS 201 section roster updated', body: '2 students added to Section A. Sync your risk view.', type: 'class', time: '1 day ago', read: true },
-    { id: 4, title: 'Weekly class summary ready', body: 'CS 201, CS 202, CS 301 — at-risk counts and attendance summary available.', type: 'report', time: '1 day ago', read: false },
-    { id: 5, title: 'Reminder: Pending interventions', body: 'You have 4 pending interventions due this week.', type: 'alert', time: '2 days ago', read: true },
-  ],
-  admin: [
-    { id: 1, title: '8 new at-risk alerts', body: 'Students require immediate intervention based on AI predictions.', type: 'alert', time: '2 hours ago', read: false },
-    { id: 2, title: 'Intervention completed', body: 'Jordan Lee (CS 202) — status updated to improved after 1:1 meeting.', type: 'success', time: '5 hours ago', read: true },
-    { id: 3, title: 'Model retrain completed', body: 'XGBoost early warning model retrained successfully. Accuracy: 87.3%.', type: 'system', time: '1 day ago', read: true },
-    { id: 4, title: 'Weekly report ready', body: 'Semester At-Risk Summary report is ready for download.', type: 'report', time: '1 day ago', read: false },
-    { id: 5, title: 'New instructor onboarded', body: 'Dr. Emily Davis has been added to the Mathematics department.', type: 'system', time: '2 days ago', read: true },
-  ],
-  'amu-staff': [
-    { id: 1, title: 'New referral: Alex Chen', body: 'Referred by Dr. Sarah Johnson (CS 201). High risk. Assign case or review.', type: 'alert', time: '2 hours ago', read: false },
-    { id: 2, title: 'Case completed', body: 'Jordan Lee — Study skills workshop marked complete. Outcome logged.', type: 'success', time: '5 hours ago', read: true },
-    { id: 3, title: 'Case due tomorrow', body: 'Sam Rivera — 1:1 academic coaching due Feb 5. Reminder.', type: 'case', time: '1 day ago', read: false },
-    { id: 4, title: 'Weekly referral summary', body: '12 new referrals this week. 8 assigned, 4 pending assignment.', type: 'report', time: '1 day ago', read: true },
-    { id: 5, title: 'Taylor Brooks — Tutoring confirmed', body: 'Tutoring center confirmed session for Feb 4.', type: 'success', time: '2 days ago', read: true },
-  ],
-}
+const INITIAL = { instructor: [], admin: [], 'amu-staff': [] }
 
 function notificationsReducer(state, action) {
   const { role, id } = action
   const list = state[role] || []
   switch (action.type) {
+    case 'SET_LIST':
+      return { ...state, [action.role]: action.payload || [] }
     case 'MARK_READ':
       return {
         ...state,
-        [role]: list.map((n) => (n.id === id ? { ...n, read: true } : n)),
+        [role]: list.map((n) => (String(n.id) === String(id) ? { ...n, read: true } : n)),
       }
     case 'MARK_ALL_READ':
       return {
@@ -46,25 +28,56 @@ function notificationsReducer(state, action) {
 const NotificationsContext = createContext(null)
 
 export function NotificationsProvider({ children }) {
+  const { role } = useAuth() || {}
   const [notifications, dispatch] = useReducer(notificationsReducer, INITIAL)
+
+  useEffect(() => {
+    if (!role || !['instructor', 'admin', 'amu-staff'].includes(role)) return
+    listNotifications(role)
+      .then((list) => {
+        dispatch({ type: 'SET_LIST', role, payload: list })
+      })
+      .catch(() => {})
+  }, [role])
+
+  const markAsRead = useCallback(
+    async (r, notificationId) => {
+      dispatch({ type: 'MARK_READ', role: r, id: notificationId })
+      try {
+        await apiMarkRead(notificationId)
+      } catch {
+        // Revert on failure: refetch list
+        if (role === r) listNotifications(r).then((list) => dispatch({ type: 'SET_LIST', role: r, payload: list }))
+      }
+    },
+    [role]
+  )
+
+  const markAllAsRead = useCallback(
+    async (r) => {
+      dispatch({ type: 'MARK_ALL_READ', role: r })
+      try {
+        await apiMarkAllRead(r)
+      } catch {
+        if (role === r) listNotifications(r).then((list) => dispatch({ type: 'SET_LIST', role: r, payload: list }))
+      }
+    },
+    [role]
+  )
 
   const api = useMemo(
     () => ({
-      getNotifications(role) {
-        return notifications[role] || []
+      getNotifications(r) {
+        return notifications[r] || []
       },
-      getUnreadCount(role) {
-        const list = notifications[role] || []
+      getUnreadCount(r) {
+        const list = notifications[r] || []
         return list.filter((n) => !n.read).length
       },
-      markAsRead(role, id) {
-        dispatch({ type: 'MARK_READ', role, id })
-      },
-      markAllAsRead(role) {
-        dispatch({ type: 'MARK_ALL_READ', role })
-      },
+      markAsRead,
+      markAllAsRead,
     }),
-    [notifications]
+    [notifications, markAsRead, markAllAsRead]
   )
 
   return (

@@ -1,4 +1,4 @@
-import { X, BookOpen, AlertTriangle, ClipboardList, Users, BarChart3, HelpCircle } from 'lucide-react'
+import { X, BookOpen, AlertTriangle, ClipboardList, Users, BarChart3, HelpCircle, FileText, User, Zap, Building2 } from 'lucide-react'
 
 const INSTRUCTOR_ITEMS = [
   { icon: BookOpen, term: 'My Classes', desc: 'Your courses. Each card shows student count and how many students are at risk.' },
@@ -8,6 +8,17 @@ const INSTRUCTOR_ITEMS = [
   { icon: Users, term: 'Student List', desc: 'All students across your classes with risk level and status in one place.' },
 ]
 
+const ADMIN_ITEMS = [
+  { icon: BarChart3, term: 'System Overview', desc: 'KPIs, at-risk students, departments, instructors, and system-wide trends. Filter by department.' },
+  { icon: User, term: 'Pending Accounts', desc: 'Review and approve or decline new instructor and AMU Staff registration requests.' },
+  { icon: BarChart3, term: 'System Analytics', desc: 'Usage and performance metrics across the institution.' },
+  { icon: FileText, term: 'Institution Reports', desc: 'Download the general report (summary, at-risk list, departments, interventions) as one CSV.' },
+  { icon: Users, term: 'User Accounts', desc: 'Manage all user accounts (instructors, admins, AMU Staff). View, edit roles, archive, or delete.' },
+  { icon: Zap, term: 'Interventions', desc: 'View and manage interventions across the institution.' },
+  { icon: AlertTriangle, term: 'Students at Risk', desc: 'See at-risk students by department. Drill into student details from here.' },
+  { icon: Building2, term: 'Departments & Instructors', desc: 'Department stats and instructor lists. Use Overview sub-tabs to switch between them.' },
+]
+
 const AMUSTAFF_ITEMS = [
   { icon: BarChart3, term: 'Overview', desc: 'Summary of referrals and cases. Your home view after login.' },
   { icon: AlertTriangle, term: 'Referrals', desc: 'Students referred to AMU for support. You can track and manage these referrals.' },
@@ -15,9 +26,15 @@ const AMUSTAFF_ITEMS = [
   { icon: Users, term: 'Reports', desc: 'Generate or view reports for your work.' },
 ]
 
+const TUTORIAL_CONFIG = {
+  instructor: { title: 'Welcome to the Instructor dashboard', items: INSTRUCTOR_ITEMS },
+  admin: { title: 'Welcome to the Administrator dashboard', items: ADMIN_ITEMS },
+  'amu-staff': { title: 'Welcome to the AMU Staff dashboard', items: AMUSTAFF_ITEMS },
+}
+
 export default function TutorialModal({ variant = 'instructor', onClose }) {
-  const items = variant === 'amu-staff' ? AMUSTAFF_ITEMS : INSTRUCTOR_ITEMS
-  const title = variant === 'amu-staff' ? 'Welcome to the AMU Staff dashboard' : 'Welcome to the Instructor dashboard'
+  const config = TUTORIAL_CONFIG[variant] || TUTORIAL_CONFIG.instructor
+  const { title, items } = config
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">

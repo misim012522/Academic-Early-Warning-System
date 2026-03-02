@@ -1,17 +1,58 @@
+import json
+import logging
 import os
 import re
 import secrets
+import urllib.request
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 from fastapi import APIRouter, HTTPException
 from pymongo.errors import ServerSelectionTimeoutError
 
+log = logging.getLogger(__name__)
+
 from app.database import get_db, get_collection_for_role, ROLE_COLLECTIONS
 from app.email_sender import is_smtp_configured, send_password_reset_email, send_test_email, send_verification_email
 from app.schemas import ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, SignUpRequest
 
 router = APIRouter()
+
+
+def _verify_recaptcha(token: str) -> tuple[bool, str | None]:
+    """
+    Verify reCAPTCHA v2 or v3 token with Google.
+    Returns (success, error_message). For v3, also requires score >= 0.5.
+    """
+    secret = (os.getenv("RECAPTCHA_SECRET_KEY") or "").strip()
+    if not secret or not (token and token.strip()):
+        return False, "missing_secret_or_token"
+    try:
+        data = urllib.parse.urlencode({"secret": secret, "response": token}).encode()
+        req = urllib.request.Request(
+            "https://www.google.com/recaptcha/api/siteverify",
+            data=data,
+            method="POST",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode())
+    except Exception as e:
+        log.warning("reCAPTCHA siteverify request failed: %s", e)
+        return False, "request_failed"
+
+    if result.get("success") is not True:
+        errors = result.get("error-codes", [])
+        log.warning("reCAPTCHA verification failed: %s", errors)
+        # Common: invalid-input-secret (wrong secret), timeout-or-duplicate (token expired/used)
+        return False, (errors[0] if errors else "verification_failed")
+
+    # reCAPTCHA v3 returns a score (0.0–1.0); require >= 0.5. v2 does not return score.
+    score = result.get("score")
+    if score is not None and float(score) < 0.5:
+        return False, "score_too_low"
+    return True, None
 
 
 @router.get("/email-status")
@@ -239,6 +280,30 @@ def reset_password(body: ResetPasswordRequest):
 
 @router.post("/login")
 def login(body: LoginRequest):
+    secret = (os.getenv("RECAPTCHA_SECRET_KEY") or "").strip()
+    token = (body.recaptcha_token or "").strip() if body.recaptcha_token else ""
+    if secret:
+        if not token:
+            raise HTTPException(
+                status_code=400,
+                detail="Please complete the reCAPTCHA (check the box) and try again.",
+            )
+        ok, err = _verify_recaptcha(body.recaptcha_token)
+        if not ok:
+            if err == "invalid-input-secret":
+                raise HTTPException(
+                    status_code=400,
+                    detail="reCAPTCHA misconfigured. Use the reCAPTCHA v2 secret key in backend .env (not the v3 key).",
+                )
+            if err == "timeout-or-duplicate":
+                raise HTTPException(
+                    status_code=400,
+                    detail="reCAPTCHA expired. Please check the box again and sign in.",
+                )
+            raise HTTPException(
+                status_code=400,
+                detail="reCAPTCHA verification failed. Please complete the captcha and try again.",
+            )
     try:
         db = get_db()
         coll_name = get_collection_for_role(body.role)
@@ -251,6 +316,8 @@ def login(body: LoginRequest):
         )
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or role")
+    if user.get("archived"):
+        raise HTTPException(status_code=403, detail="This account has been archived. Contact your administrator.")
     if user.get("email_verified") is False:
         raise HTTPException(
             status_code=403,
@@ -268,6 +335,7 @@ def login(body: LoginRequest):
             "department": user.get("department", ""),
             "contact_number": user.get("contact_number", ""),
             "status": user.get("status", "active"),
+            "profile_image": user.get("profile_image"),
         },
         "role": user["role"],
     }

@@ -57,20 +57,25 @@ export default function StudentProfile() {
     <DashboardLayout
       title="Instructor Dashboard"
       subtitle={instructorSubtitle}
-      notificationCount={3}
     >
-      <div className="space-y-2">
+      <div className="space-y-4">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded text-[10px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 px-3 py-2 rounded-xl transition-colors"
         >
-          <ArrowLeft className="w-2.5 h-2.5" />
+          <ArrowLeft className="w-4 h-4" />
           Back
         </button>
 
-        <div className="bg-white rounded-md border border-gray-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden border-l-2 border-l-blue-500">
-          <div className="p-2 border-b border-gray-200">
+        <div className="rounded-2xl border border-slate-200/80 bg-white shadow-md shadow-slate-200/50 overflow-hidden">
+          <div className="px-6 py-5 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-white">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Student profile</h2>
+            <p className="text-sm text-slate-500 mt-0.5">{student.name} · {student.email}</p>
+          </div>
+          <div className="p-6">
+        <div className="rounded-xl border border-slate-200/80 overflow-hidden border-l-4 border-l-blue-500">
+          <div className="p-4 border-b border-slate-200 bg-slate-50/60">
             <div className="flex items-start gap-1.5">
               <div className="w-9 h-9 rounded-md bg-blue-100 flex items-center justify-center text-blue-600 ring-1 ring-blue-200/50">
                 <User className="w-4 h-4" />
@@ -201,6 +206,8 @@ export default function StudentProfile() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
           </div>
         </div>
       </div>

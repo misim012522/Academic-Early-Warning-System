@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { User, Mail, GraduationCap, Users, CheckCircle, XCircle } from 'lucide-react'
 import { getAdminPendingAccounts, approvePendingAccount, declinePendingAccount } from '../../api'
 
+const SUCCESS_AUTO_CLOSE_MS = 2000
+
 const roleConfig = {
   instructor: { icon: GraduationCap, label: 'Instructor', class: 'bg-blue-100 text-blue-700' },
   'amu-staff': { icon: Users, label: 'AMU Staff', class: 'bg-teal-100 text-teal-700' },
@@ -12,6 +14,7 @@ export default function AdminPendingAccounts() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [actingId, setActingId] = useState(null)
+  const [showApproveSuccess, setShowApproveSuccess] = useState(false)
 
   const fetchList = () => {
     setLoading(true)
@@ -33,6 +36,7 @@ export default function AdminPendingAccounts() {
     setActingId(userId)
     try {
       await approvePendingAccount(userId)
+      setShowApproveSuccess(true)
       fetchList()
     } catch (e) {
       setError(e?.message || 'Failed to approve')
@@ -40,6 +44,12 @@ export default function AdminPendingAccounts() {
       setActingId(null)
     }
   }
+
+  useEffect(() => {
+    if (!showApproveSuccess) return
+    const t = setTimeout(() => setShowApproveSuccess(false), SUCCESS_AUTO_CLOSE_MS)
+    return () => clearTimeout(t)
+  }, [showApproveSuccess])
 
   const handleDecline = async (userId) => {
     setActingId(userId)
@@ -55,6 +65,18 @@ export default function AdminPendingAccounts() {
 
   return (
     <div className="space-y-2">
+      {showApproveSuccess && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="alert" aria-live="polite">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" />
+          <div className="relative flex flex-col items-center gap-3 rounded-2xl bg-white shadow-xl border border-emerald-200 p-6 max-w-[280px]">
+            <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center">
+              <CheckCircle className="w-8 h-8 text-emerald-600" strokeWidth={2} />
+            </div>
+            <p className="text-lg font-semibold text-gray-900">Account confirmed</p>
+            <p className="text-sm text-gray-500 text-center">The user can now sign in. They will receive a confirmation email.</p>
+          </div>
+        </div>
+      )}
       <p className="text-xs text-gray-600">
         Instructor and AMU Staff signups appear here. Approve to activate their account (they will receive an email). Decline to reject (they will receive an email).
       </p>
