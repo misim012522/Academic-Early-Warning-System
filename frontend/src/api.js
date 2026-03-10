@@ -272,34 +272,7 @@ export async function createClass({ instructor_id, subject_code, subject_name })
   }
   return data
 }
-
-export async function addStudentToClass(classId, email) {
-  const res = await fetch(`${API_BASE}/api/classes/${encodeURIComponent(classId)}/students`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: String(email ?? '').trim() }),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    throw new Error(formatErrorDetail(data.detail) || res.statusText || 'Failed to add student')
-  }
-  return data
-}
-
-export async function batchAddStudentsToClass(classId, emails) {
-  const list = Array.isArray(emails) ? emails.map((e) => String(e ?? '').trim()).filter(Boolean) : []
-  if (list.length === 0) throw new Error('No emails provided')
-  const res = await fetch(`${API_BASE}/api/classes/${encodeURIComponent(classId)}/students/batch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ emails: list }),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    throw new Error(formatErrorDetail(data.detail) || res.statusText || 'Failed to add students')
-  }
-  return data
-}
+ 
 
 export async function getClassRiskSummary(classId) {
   const res = await fetch(`${API_BASE}/api/classes/${encodeURIComponent(classId)}/risk-summary`)

@@ -165,9 +165,6 @@ class ClassResponse(BaseModel):
     at_risk_count: int = 0
 
 
-class AddStudentToClassRequest(BaseModel):
-    email: EmailStr
-
 
 class BatchAddStudentsRequest(BaseModel):
     emails: list[EmailStr] = Field(..., min_length=1, max_length=500)

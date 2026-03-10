@@ -189,7 +189,7 @@ export default function InstructorStudentList() {
                 {rows.length === 0 ? 'No students in your classes yet' : 'No students match your filters'}
               </p>
               <p className="text-xs text-slate-500 mt-1">
-                {rows.length === 0 ? 'Add students from a class using Add Students or Upload batch.' : 'Try adjusting search or filters.'}
+                {rows.length === 0 ? 'Add students from a class using Upload class list.' : 'Try adjusting search or filters.'}
               </p>
             </div>
           )}

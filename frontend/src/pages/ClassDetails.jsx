@@ -5,10 +5,8 @@ import {
   BookOpen,
   Users,
   Mail,
-  UserPlus,
   Upload,
   BarChart3,
-  Flag,
   TrendingUp,
 } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
@@ -16,10 +14,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   getClass,
   listClassStudents,
-  addStudentToClass,
-  batchAddStudentsToClass,
   getClassRiskSummary,
-  updateEnrollment,
   uploadClassFiles,
 } from '../api'
 
@@ -41,6 +36,11 @@ export default function ClassDetails() {
   const [gradesheetError, setGradesheetError] = useState('')
   const [gradesheetSuccess, setGradesheetSuccess] = useState('')
   const gradesheetInputRef = useRef()
+  // Class list upload state
+  const [uploadingClasslist, setUploadingClasslist] = useState(false)
+  const [classlistError, setClasslistError] = useState('')
+  const [classlistResult, setClasslistResult] = useState(null)
+  const classlistInputRef = useRef()
   // Attendance upload state
   const [uploadingAttendance, setUploadingAttendance] = useState(false)
   const [attendanceError, setAttendanceError] = useState('')
@@ -100,17 +100,9 @@ export default function ClassDetails() {
   const [riskSummary, setRiskSummary] = useState(null)
   const [riskSummaryLoading, setRiskSummaryLoading] = useState(false)
 
-  const [showAddStudentsModal, setShowAddStudentsModal] = useState(false)
-  const [addStudentEmail, setAddStudentEmail] = useState('')
-  const [addStudentSubmitting, setAddStudentSubmitting] = useState(false)
-  const [addStudentError, setAddStudentError] = useState('')
+  
 
-  const [showBatchModal, setShowBatchModal] = useState(false)
-  const [batchEmails, setBatchEmails] = useState('')
-  const [batchSubmitting, setBatchSubmitting] = useState(false)
-  const [batchError, setBatchError] = useState('')
-
-  const [flagLoading, setFlagLoading] = useState(null)
+  
 
   const fetchClass = useCallback(async () => {
     if (!classId) return
@@ -167,61 +159,11 @@ export default function ClassDetails() {
     fetchRiskSummary()
   }, [fetchRiskSummary])
 
-  const handleAddStudent = async (e) => {
-    e.preventDefault()
-    setAddStudentError('')
-    const email = addStudentEmail.trim()
-    if (!email) {
-      setAddStudentError('Please enter the student\'s email.')
-      return
-    }
-    setAddStudentSubmitting(true)
-    try {
-      await addStudentToClass(classId, email)
-      setAddStudentEmail('')
-      setShowAddStudentsModal(false)
-      fetchClass()
-      fetchRoster()
-      fetchRiskSummary()
-    } catch (err) {
-      setAddStudentError(err.message || 'Failed to add student')
-    } finally {
-      setAddStudentSubmitting(false)
-    }
-  }
+  
 
-  const handleBatchAdd = async (e) => {
-    e.preventDefault()
-    setBatchError('')
-    const lines = batchEmails.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean)
-    if (lines.length === 0) {
-      setBatchError('Enter at least one email (one per line or comma-separated).')
-      return
-    }
-    setBatchSubmitting(true)
-    try {
-      await batchAddStudentsToClass(classId, lines)
-      setBatchEmails('')
-      setShowBatchModal(false)
-      fetchClass()
-      fetchRoster()
-      fetchRiskSummary()
-    } catch (err) {
-      setBatchError(err.message || 'Failed to add students')
-    } finally {
-      setBatchSubmitting(false)
-    }
-  }
+  
 
-  const handleToggleFlag = async (studentEmail, current) => {
-    setFlagLoading(studentEmail)
-    try {
-      await updateEnrollment(classId, studentEmail, { flagged_for_mentoring: !current })
-      fetchRoster()
-    } finally {
-      setFlagLoading(null)
-    }
-  }
+  
 
   if (classLoading && !classData) {
     return (
@@ -310,22 +252,47 @@ export default function ClassDetails() {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              {/* Add Students removed: use Upload class list or batch upload instead */}
+              {/* Batch upload removed; use Upload class list instead */}
+              {/* Upload class list (CSV/XLSX) */}
+              <input
+                type="file"
+                ref={classlistInputRef}
+                accept=".csv,.xlsx"
+                style={{ display: 'none' }}
+                onChange={async (e) => {
+                  setClasslistError('')
+                  setClasslistResult(null)
+                  const files = e.target.files
+                  if (!files || files.length === 0) {
+                    setClasslistError('Please select a class list file (CSV or XLSX).')
+                    return
+                  }
+                  setUploadingClasslist(true)
+                  try {
+                    const res = await uploadClassFiles(classId, files, 'classlist')
+                    setClasslistResult(res)
+                  } catch (err) {
+                    setClasslistError(err.message || 'Upload failed')
+                  } finally {
+                    setUploadingClasslist(false)
+                    classlistInputRef.current.value = ''
+                    fetchClass()
+                    fetchRoster()
+                    fetchRiskSummary()
+                  }
+                }}
+              />
               <button
                 type="button"
-                onClick={() => setShowAddStudentsModal(true)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-blue-700 text-xs font-semibold hover:bg-blue-50 shadow-md transition-colors"
-              >
-                <UserPlus className="w-4 h-4" />
-                Add Students
-              </button>
-              <button
-                type="button"
-                onClick={() => { setBatchEmails(''); setShowBatchModal(true) }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white/20 text-white border border-white/40 text-xs font-semibold hover:bg-white/30 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                disabled={uploadingClasslist}
+                onClick={() => classlistInputRef.current && classlistInputRef.current.click()}
               >
                 <Upload className="w-4 h-4" />
-                Upload batch
+                {uploadingClasslist ? 'Uploading…' : 'Upload class list'}
               </button>
+              {classlistError && <div className="mt-2 text-xs font-medium text-red-600">{classlistError}</div>}
               {/* Upload gradesheet */}
               <input
                 type="file"
@@ -461,7 +428,7 @@ export default function ClassDetails() {
               <span className="w-1 h-3.5 rounded-full bg-blue-500" />
               Class roster
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">Risk is computed automatically. You can flag students for mentoring.</p>
+            <p className="text-xs text-slate-500 mt-0.5">Students enrolled in this class.</p>
           </div>
           {rosterLoading ? (
             <div className="p-6 text-center text-sm text-slate-500 flex items-center justify-center gap-2">
@@ -474,56 +441,31 @@ export default function ClassDetails() {
             </div>
           ) : roster.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-500">
-              No students enrolled yet. Click &quot;Add Students&quot; or &quot;Upload batch&quot; to add students to this class.
+              No students enrolled yet. Use "Upload class list" to add students to this class.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead className="bg-slate-50 border-b border-slate-200">
                   <tr>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Student email</th>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">GPA</th>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Attendance %</th>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">LMS %</th>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Risk</th>
-                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Mentoring</th>
+                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Name</th>
+                    <th className="px-4 py-2.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Email</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {roster.map((row, index) => (
                     <tr key={row.student_email ?? index} className="hover:bg-slate-50/80 transition-colors">
                       <td className="px-4 py-2.5">
-                        <span className="flex items-center gap-1.5 text-sm text-slate-900">
+                        <div className="flex items-center gap-2 text-sm text-slate-900">
+                          <Users className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                          <span className="font-medium">{row.student_name || '—'}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2 text-sm text-slate-600">
                           <Mail className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                          {row.student_email}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-sm text-slate-700">{row.gpa != null ? row.gpa : '—'}</td>
-                      <td className="px-4 py-2.5 text-sm text-slate-700">{row.attendance != null ? `${row.attendance}%` : '—'}</td>
-                      <td className="px-4 py-2.5 text-sm text-slate-700">{row.lms_activity != null ? `${row.lms_activity}%` : '—'}</td>
-                      <td className="px-4 py-2.5">
-                        {row.risk ? (
-                          <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-semibold ${RISK_CLASS[row.risk] || ''}`}>
-                            {row.risk}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleFlag(row.student_email, row.flagged_for_mentoring)}
-                          disabled={flagLoading === row.student_email}
-                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-semibold transition-colors disabled:opacity-50 ${
-                            row.flagged_for_mentoring
-                              ? 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                          }`}
-                        >
-                          <Flag className="w-3.5 h-3.5" />
-                          {row.flagged_for_mentoring ? 'Flagged' : 'Flag'}
-                        </button>
+                          <span>{row.student_email}</span>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -536,67 +478,9 @@ export default function ClassDetails() {
           </div>
         </div>
 
-        {/* Add Students Modal */}
-        {showAddStudentsModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => !addStudentSubmitting && setShowAddStudentsModal(false)}>
-            <div className="bg-white rounded-xl shadow-2xl border border-slate-200/80 max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Add Student to this Class</h3>
-              <p className="text-sm text-slate-500 mb-3">
-                Add a student to <span className="font-semibold text-slate-700">{subjectCode}: {subjectName}</span> by entering their email.
-              </p>
-              <form onSubmit={handleAddStudent} className="space-y-4">
-                {addStudentError && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-xs text-red-700">{addStudentError}</div>
-                )}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Student&apos;s Email</label>
-                  <input
-                    type="email"
-                    value={addStudentEmail}
-                    onChange={(e) => setAddStudentEmail(e.target.value)}
-                    placeholder="student@university.edu"
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  />
-                </div>
-                <div className="flex gap-2 justify-end pt-2">
-                  <button type="button" onClick={() => setShowAddStudentsModal(false)} disabled={addStudentSubmitting} className="px-4 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
-                  <button type="submit" disabled={addStudentSubmitting} className="px-4 py-2 rounded-lg text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50">{addStudentSubmitting ? 'Adding…' : 'Add Student'}</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        {/* Add Students removed: replaced by batch upload and class list upload */}
 
-        {/* Batch upload modal */}
-        {showBatchModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm" onClick={() => !batchSubmitting && setShowBatchModal(false)}>
-            <div className="bg-white rounded-xl shadow-2xl border border-slate-200/80 max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
-              <h3 className="text-lg font-bold text-slate-900 mb-4">Upload batch of students</h3>
-              <p className="text-sm text-slate-500 mb-3">
-                Add multiple students by entering one email per line, or comma/semicolon-separated. Duplicates in this class will be skipped.
-              </p>
-              <form onSubmit={handleBatchAdd} className="space-y-4">
-                {batchError && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2.5 text-xs text-red-700">{batchError}</div>
-                )}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Emails</label>
-                  <textarea
-                    value={batchEmails}
-                    onChange={(e) => setBatchEmails(e.target.value)}
-                    placeholder={"student1@university.edu\nstudent2@university.edu"}
-                    rows={5}
-                    className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-900 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-y"
-                  />
-                </div>
-                <div className="flex gap-2 justify-end pt-2">
-                  <button type="button" onClick={() => setShowBatchModal(false)} disabled={batchSubmitting} className="px-4 py-2 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50">Cancel</button>
-                  <button type="submit" disabled={batchSubmitting} className="px-4 py-2 rounded-lg text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50">{batchSubmitting ? 'Adding…' : 'Add students'}</button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
+        {/* Batch upload removed; use Upload class list or contact admin */}
 
       </div>
     </DashboardLayout>
