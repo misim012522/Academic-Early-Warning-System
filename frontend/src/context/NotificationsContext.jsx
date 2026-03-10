@@ -89,5 +89,14 @@ export function NotificationsProvider({ children }) {
 
 export function useNotifications() {
   const ctx = useContext(NotificationsContext)
+  if (!ctx) {
+    // Return a default API object if context is not provided
+    return {
+      getNotifications() { return [] },
+      getUnreadCount() { return 0 },
+      markAsRead() {},
+      markAllAsRead() {},
+    }
+  }
   return ctx
 }

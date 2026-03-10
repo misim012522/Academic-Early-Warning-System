@@ -1,3 +1,21 @@
+/** Upload gradesheet/attendance files for a class (CSV/XLSX). */
+export async function uploadClassFiles(classId, files, type) {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append('files', file);
+  }
+  formData.append('type', type);
+  const res = await fetch(`${API_BASE}/api/classes/${encodeURIComponent(classId)}/upload`, {
+    method: 'POST',
+    headers: { ...getAuthHeaders() },
+    body: formData,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(formatErrorDetail(data.detail) || res.statusText || 'Upload failed');
+  }
+  return data;
+}
 export const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 function formatErrorDetail(detail) {

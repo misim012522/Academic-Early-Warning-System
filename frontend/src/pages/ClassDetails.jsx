@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
   batchAddStudentsToClass,
   getClassRiskSummary,
   updateEnrollment,
+  uploadClassFiles,
 } from '../api'
 
 const RISK_CLASS = {
@@ -34,6 +35,61 @@ export default function ClassDetails() {
   const { user } = useAuth()
   const classId = id
   const instructorSubtitle = user ? [user.name, user.department].filter(Boolean).join(' - ') || 'Instructor' : 'Instructor'
+
+  // Gradesheet upload state
+  const [uploadingGradesheet, setUploadingGradesheet] = useState(false)
+  const [gradesheetError, setGradesheetError] = useState('')
+  const [gradesheetSuccess, setGradesheetSuccess] = useState('')
+  const gradesheetInputRef = useRef()
+  // Attendance upload state
+  const [uploadingAttendance, setUploadingAttendance] = useState(false)
+  const [attendanceError, setAttendanceError] = useState('')
+  const [attendanceSuccess, setAttendanceSuccess] = useState('')
+  const attendanceInputRef = useRef()
+
+  // Handle gradesheet upload
+  const handleGradesheetUpload = async (e) => {
+    e.preventDefault()
+    setGradesheetError('')
+    setGradesheetSuccess('')
+    const files = gradesheetInputRef.current?.files
+    if (!files || files.length === 0) {
+      setGradesheetError('Please select a gradesheet file (CSV or XLSX).')
+      return
+    }
+    setUploadingGradesheet(true)
+    try {
+      await uploadClassFiles(classId, files, 'gradesheet')
+      setGradesheetSuccess('Gradesheet uploaded successfully.')
+      gradesheetInputRef.current.value = ''
+    } catch (err) {
+      setGradesheetError(err.message || 'Upload failed')
+    } finally {
+      setUploadingGradesheet(false)
+    }
+  }
+
+  // Handle attendance upload
+  const handleAttendanceUpload = async (e) => {
+    e.preventDefault()
+    setAttendanceError('')
+    setAttendanceSuccess('')
+    const files = attendanceInputRef.current?.files
+    if (!files || files.length === 0) {
+      setAttendanceError('Please select an attendance sheet file (CSV or XLSX).')
+      return
+    }
+    setUploadingAttendance(true)
+    try {
+      await uploadClassFiles(classId, files, 'attendance')
+      setAttendanceSuccess('Attendance sheet uploaded successfully.')
+      attendanceInputRef.current.value = ''
+    } catch (err) {
+      setAttendanceError(err.message || 'Upload failed')
+    } finally {
+      setUploadingAttendance(false)
+    }
+  }
 
   const [classData, setClassData] = useState(null)
   const [classLoading, setClassLoading] = useState(true)
@@ -270,6 +326,81 @@ export default function ClassDetails() {
                 <Upload className="w-4 h-4" />
                 Upload batch
               </button>
+              {/* Upload gradesheet */}
+              <input
+                type="file"
+                ref={gradesheetInputRef}
+                accept=".csv,.xlsx"
+                style={{ display: 'none' }}
+                onChange={async (e) => {
+                  setGradesheetError('');
+                  setGradesheetSuccess('');
+                  const files = e.target.files;
+                  if (!files || files.length === 0) {
+                    setGradesheetError('Please select a gradesheet file (CSV or XLSX).');
+                    return;
+                  }
+                  setUploadingGradesheet(true);
+                  try {
+                    await uploadClassFiles(classId, files, 'gradesheet');
+                    setGradesheetSuccess('Gradesheet uploaded successfully.');
+                  } catch (err) {
+                    setGradesheetError(err.message || 'Upload failed');
+                  } finally {
+                    setUploadingGradesheet(false);
+                    gradesheetInputRef.current.value = '';
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                disabled={uploadingGradesheet}
+                onClick={() => gradesheetInputRef.current && gradesheetInputRef.current.click()}
+              >
+                <Upload className="w-4 h-4" />
+                {uploadingGradesheet ? 'Uploading…' : 'Upload gradesheet'}
+              </button>
+              {gradesheetError && <div className="mt-2 text-xs font-medium text-red-600">{gradesheetError}</div>}
+              {gradesheetSuccess && <div className="mt-2 text-xs font-medium text-green-700">{gradesheetSuccess}</div>}
+
+              {/* Upload attendance sheet */}
+              <input
+                type="file"
+                ref={attendanceInputRef}
+                accept=".csv,.xlsx"
+                style={{ display: 'none' }}
+                onChange={async (e) => {
+                  setAttendanceError('');
+                  setAttendanceSuccess('');
+                  const files = e.target.files;
+                  if (!files || files.length === 0) {
+                    setAttendanceError('Please select an attendance sheet file (CSV or XLSX).');
+                    return;
+                  }
+                  setUploadingAttendance(true);
+                  try {
+                    await uploadClassFiles(classId, files, 'attendance');
+                    setAttendanceSuccess('Attendance sheet uploaded successfully.');
+                  } catch (err) {
+                    setAttendanceError(err.message || 'Upload failed');
+                  } finally {
+                    setUploadingAttendance(false);
+                    attendanceInputRef.current.value = '';
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors disabled:opacity-60"
+                disabled={uploadingAttendance}
+                onClick={() => attendanceInputRef.current && attendanceInputRef.current.click()}
+              >
+                <Upload className="w-4 h-4" />
+                {uploadingAttendance ? 'Uploading…' : 'Upload attendance sheet'}
+              </button>
+              {attendanceError && <div className="mt-2 text-xs font-medium text-red-600">{attendanceError}</div>}
+              {attendanceSuccess && <div className="mt-2 text-xs font-medium text-green-700">{attendanceSuccess}</div>}
             </div>
           </div>
           <div className="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-white/10 to-transparent pointer-events-none" aria-hidden />

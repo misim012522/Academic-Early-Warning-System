@@ -1,7 +1,13 @@
 from datetime import datetime, timezone
 from bson import ObjectId
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, Form
 from pymongo.errors import ServerSelectionTimeoutError
+import os
+from pathlib import Path
+import shutil
+from typing import List
+import uuid
+from fastapi.responses import JSONResponse
 
 from app.database import get_db
 from app.schemas import (
@@ -13,6 +19,33 @@ from app.schemas import (
 )
 
 router = APIRouter()
+
+UPLOAD_DIR = Path(__file__).resolve().parent.parent.parent / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+# --- Upload gradesheet/attendance for a class ---
+@router.post("/{class_id}/upload", status_code=201)
+async def upload_class_files(
+    class_id: str,
+    files: List[UploadFile] = File(..., description="CSV or XLSX files for grades/attendance"),
+    type: str = Form(...)
+):
+    """Upload gradesheet or attendance sheet for a class (CSV/XLSX)."""
+    if not ObjectId.is_valid(class_id):
+        raise HTTPException(status_code=404, detail="Class not found")
+    if type not in ("gradesheet", "attendance"):
+        raise HTTPException(status_code=400, detail="Invalid upload type.")
+    saved_files = []
+    for upload in files:
+        ext = os.path.splitext(upload.filename)[1].lower()
+        if ext not in [".csv", ".xlsx"]:
+            raise HTTPException(status_code=400, detail=f"Unsupported file type: {ext}")
+        unique_name = f"{class_id}_{type}_{uuid.uuid4().hex}{ext}"
+        dest = UPLOAD_DIR / unique_name
+        with dest.open("wb") as buffer:
+            shutil.copyfileobj(upload.file, buffer)
+        saved_files.append(str(dest.name))
+    return JSONResponse({"message": f"{type.capitalize()} file(s) uploaded successfully.", "files": saved_files})
 
 
 def _doc_to_class_response(doc, student_count: int = 0, at_risk_count: int = 0) -> dict:
